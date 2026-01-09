@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fingerspelling Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #ffebb8;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .header {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+        }
+
+        .back-button {
+            color: #6a3cf7;
+            font-size: 24px;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .title {
+            color: #6a3cf7;
+            font-size: 24px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .learning-screen, .game-screen, .ready-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+        }
+
+        .game-screen, .ready-screen {
+            display: none;
+        }
+
+        .level-title {
+            color: #6a3cf7;
+            font-size: 64px;
+            font-weight: bold;
+            margin-bottom: 40px;
+        }
+
+        .instructions {
+            color: #6a3cf7;
+            font-size: 18px;
+            margin-bottom: 20px;
+            max-width: 600px;
+        }
+
+        .hand-image {
+            width: 200px;
+            height: 200px;
+            margin: 30px 0;
+        }
+
+        .button {
+            background-color: #6a3cf7;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 16px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 40px;
+            transition: background-color 0.3s;
+        }
+
+        .button:hover {
+            background-color: #5931d6;
+        }
+
+        .button:disabled {
+            background-color: #a898e0;
+            cursor: not-allowed;
+        }
+
+        .webcam-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+        }
+
+        .webcam-view {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ffebb8;
+            position: relative;
+        }
+
+        .webcam-feed {
+            position: relative;
+            width: 100%;
+            height: 480px;
+            background-color: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hand-model {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+        }
+
+        .instruction-panel {
+            background-color: #6a3cf7;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 20px;
+            max-width: 400px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .letters-panel {
+            flex-basis: 30%;
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-left: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .target-letter {
+            font-size: 120px;
+            font-weight: bold;
+            color: #6a3cf7;
+            margin: 20px 0;
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: #6a3cf7;
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .remaining-letters {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .letter-item {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 5px;
+            border-radius: 50%;
+            font-weight: bold;
+            background-color: #e0e0e0;
+            color: #333;
+        }
+
+        .letter-item.completed {
+            background-color: #6a3cf7;
+            color: white;
+        }
+
+        .letter-item.current {
+            border: 3px solid #6a3cf7;
+        }
+
+        .countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 150px;
+            font-weight: bold;
+            color: #6a3cf7;
+            z-index: 10;
+        }
+
+        .feedback {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feedback.correct {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .feedback.incorrect {
+            background-color: #F44336;
+            color: white;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .small-button {
+            background-color: #6a3cf7;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .small-button:hover {
+            background-color: #5931d6;
+        }
+
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #6a3cf7;
+            margin-top: 20px;
+        }
+
+        /* 3D hand model styles */
+        .hand-model svg {
+            width: 300px;
+            height: 300px;
+        }
+
+        .palm {
+            fill: #6a3cf7;
+            opacity: 0.9;
+        }
+
+        .finger {
+            fill: #6a3cf7;
+            opacity: 0.9;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .overlay-content {
+            background-color: white;
+            padding: 40px;
+            border-radius: 10px;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .overlay-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #6a3cf7;
+        }
+
+        .overlay-text {
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <a href="#" class="back-button">←</a>
+            <h1 class="title">Fingerspelling</h1>
+        </div>
+
+        <div class="content">
+            <!-- Learning Screen -->
+            <div class="learning-screen" id="learningScreen">
+                <h2 class="level-title">Level 1</h2>
+                <p class="instructions">Get ready to learn the letters: A, B, C, E, L, O, V, W, U, Y.</p>
+
+                <div class="hand-image">
+                    <!-- SVG Hand Icon -->
+                    <svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#6a3cf7" d="M100 20C83.5 20 70 33.5 70 50v60c0 8.3 3.4 15.8 8.8 21.2 5.4 5.4 12.9 8.8 21.2 8.8s15.8-3.4 21.2-8.8c5.4-5.4 8.8-12.9 8.8-21.2V50c0-16.5-13.5-30-30-30z"/>
+                        <path fill="#6a3cf7" d="M60 80V50c0-22.1 17.9-40 40-40s40 17.9 40 40v60c0 11-4.5 21-11.7 28.3-7.3 7.2-17.3 11.7-28.3 11.7s-21-4.5-28.3-11.7C64.5 131 60 121 60 110V80z" fill-opacity="0.5"/>
+                        <path fill="#6a3cf7" d="M100 165c-30.8 0-55.9-24.5-56-55v-7h10v7c0 25.1 20.4 45.3 45.5 45 25.1-.3 45.5-21 45.5-46V50c0-24.9-20.1-45-45-45S55 25.1 55 50v60h-10V50c0-30.3 24.7-55 55-55s55 24.7 55 55v60.1c0 16.3-6.3 31.5-17.6 42.7C125.8 158.7 113.3 165 100 165z"/>
+                    </svg>
+                </div>
+
+                <p class="instructions">When you start the game, look at the hand and copy the handshape with your own hand.</p>
+
+                <button class="button" id="startButton">Turn on Webcam</button>
+            </div>
+
+            <!-- Ready Screen -->
+            <div class="ready-screen" id="readyScreen">
+                <div class="webcam-container">
+                    <div class="webcam-view">
+                        <div class="webcam-feed">
+                            <video id="webcam" class="webcam" autoplay playsinline></video>
+                            <div class="instruction-panel">
+                                To get started<br>
+                                <strong>Place your hand, so it's visible on the screen</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="button" id="readyButton">I'm Ready!</button>
+            </div>
+
+            <!-- Game Screen -->
+            <div class="game-screen" id="gameScreen">
+                <div class="webcam-container">
+                    <div class="webcam-view">
+                        <div class="webcam-feed">
+                            <video id="gameWebcam" class="webcam" autoplay playsinline></video>
+                            <div class="hand-model" id="handModel">
+                                <!-- 3D hand model will be inserted here dynamically -->
+                            </div>
+                            <div class="countdown" id="countdown"></div>
+                            <div class="feedback" id="feedback"></div>
+                        </div>
+                    </div>
+
+                    <div class="letters-panel">
+                        <div class="target-letter" id="targetLetter">A</div>
+                        <div class="score" id="score">Score: 0</div>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="progressBar"></div>
+                        </div>
+                        <div class="remaining-letters" id="remainingLetters">
+                            <!-- Letters will be inserted here dynamically -->
+                        </div>
+                        <div class="game-controls">
+                            <button class="small-button" id="skipButton">Skip</button>
+                            <button class="small-button" id="restartButton">Restart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="resultOverlay">
+        <div class="overlay-content">
+            <h2 class="overlay-title">Level Complete!</h2>
+            <p class="overlay-text" id="resultText">You scored 80 points! Great job learning the ASL fingerspelling alphabet.</p>
+            <button class="button" id="nextLevelButton">Next Level</button>
+            <button class="button" id="tryAgainButton">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const learningScreen = document.getElementById('learningScreen');
+        const readyScreen = document.getElementById('readyScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const startButton = document.getElementById('startButton');
+        const readyButton = document.getElementById('readyButton');
+        const webcam = document.getElementById('webcam');
+        const gameWebcam = document.getElementById('gameWebcam');
+        const handModel = document.getElementById('handModel');
+        const targetLetter = document.getElementById('targetLetter');
+        const countdown = document.getElementById('countdown');
+        const feedback = document.getElementById('feedback');
+        const progressBar = document.getElementById('progressBar');
+        const remainingLetters = document.getElementById('remainingLetters');
+        const scoreElement = document.getElementById('score');
+        const skipButton = document.getElementById('skipButton');
+        const restartButton = document.getElementById('restartButton');
+        const resultOverlay = document.getElementById('resultOverlay');
+        const resultText = document.getElementById('resultText');
+        const nextLevelButton = document.getElementById('nextLevelButton');
+        const tryAgainButton = document.getElementById('tryAgainButton');
+
+        // Game variables
+        let score = 0;
+        let currentLetterIndex = 0;
+        let stream = null;
+        let gameLetters = ['A', 'B', 'C', 'E', 'L', 'O', 'V', 'W', 'U', 'Y'];
+        let completedLetters = [];
+        let gameInProgress = false;
+
+        // Hand models for different letters (simplified SVG representations)
+        const handModels = {
+            'A': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="40" y="20" width="20" height="60" rx="10" class="palm" />
+                    <rect x="40" y="10" width="20" height="20" rx="10" class="finger" />
+                 </svg>`,
+            'B': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="40" y="50" width="20" height="30" rx="10" class="palm" />
+                    <rect x="30" y="20" width="10" height="40" rx="5" class="finger" />
+                    <rect x="45" y="20" width="10" height="40" rx="5" class="finger" />
+                    <rect x="60" y="20" width="10" height="40" rx="5" class="finger" />
+                 </svg>`,
+            'C': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M30,50 C30,30 70,30 70,50 C70,70 30,70 30,50 Z" class="palm" />
+                 </svg>`,
+            'E': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="35" y="30" width="30" height="50" rx="10" class="palm" />
+                    <rect x="40" y="20" width="10" height="20" rx="5" class="finger" />
+                    <rect x="55" y="20" width="10" height="20" rx="5" class="finger" />
+                 </svg>`,
+            'L': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="40" y="40" width="20" height="40" rx="10" class="palm" />
+                    <rect x="30" y="20" width="10" height="30" rx="5" class="finger" />
+                 </svg>`,
+            'O': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="20" class="palm" />
+                 </svg>`,
+            'V': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="40" y="50" width="20" height="30" rx="10" class="palm" />
+                    <rect x="30" y="20" width="10" height="40" rx="5" class="finger" />
+                    <rect x="60" y="20" width="10" height="40" rx="5" class="finger" />
+                 </svg>`,
+            'W': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="40" y="50" width="20" height="30" rx="10" class="palm" />
+                    <rect x="25" y="20" width="10" height="40" rx="5" class="finger" />
+                    <rect x="45" y="20" width="10" height="40" rx="5" class="finger" />
+                    <rect x="65" y="20" width="10" height="40" rx="5" class="finger" />
+                 </svg>`,
+            'U': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="40" y="50" width="20" height="30" rx="10" class="palm" />
+                    <rect x="30" y="20" width="10" height="40" rx="5" class="finger" />
+                    <rect x="60" y="20" width="10" height="40" rx="5" class="finger" />
+                 </svg>`,
+            'Y': `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="40" y="50" width="20" height="30" rx="10" class="palm" />
+                    <rect x="25" y="30" width="10" height="30" rx="5" class="finger" />
+                    <rect x="65" y="20" width="10" height="40" rx="5" class="finger" />
+                 </svg>`
+        };
+
+        // Initialize
+        function initialize() {
+            // Set up remaining letters display
+            updateRemainingLetters();
+
+            // Event listeners
+            startButton.addEventListener('click', startGame);
+            readyButton.addEventListener('click', beginGameplay);
+            skipButton.addEventListener('click', skipLetter);
+            restartButton.addEventListener('click', restartGame);
+            nextLevelButton.addEventListener('click', goToNextLevel);
+            tryAgainButton.addEventListener('click', hideResultsAndRestart);
+
+            document.querySelector('.back-button').addEventListener('click', function(e) {
+                e.preventDefault();
+                if (gameScreen.style.display === 'flex') {
+                    stopCamera();
+                    gameScreen.style.display = 'none';
+                    learningScreen.style.display = 'flex';
+                } else if (readyScreen.style.display === 'flex') {
+                    stopCamera();
+                    readyScreen.style.display = 'none';
+                    learningScreen.style.display = 'flex';
+                }
+            });
+        }
+
+        // Start the game
+        function startGame() {
+            learningScreen.style.display = 'none';
+            readyScreen.style.display = 'flex';
+
+            // Initialize webcam
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: true })
+                    .then(function(mediaStream) {
+                        stream = mediaStream;
+                        webcam.srcObject = mediaStream;
+                        gameWebcam.srcObject = mediaStream;
+                        webcam.onloadedmetadata = function(e) {
+                            webcam.play();
+                            gameWebcam.play();
+                        };
+                    })
+                    .catch(function(err) {
+                        console.log("An error occurred: " + err);
+                        alert("Could not access webcam. Please ensure you have a webcam connected and you've granted permission to use it.");
+                    });
+            } else {
+                alert("Your browser doesn't support webcam access. Please try a different browser.");
+            }
+        }
+
+        // Begin gameplay after ready screen
+        function beginGameplay() {
+            readyScreen.style.display = 'none';
+            gameScreen.style.display = 'flex';
+
+            // Start countdown
+            startCountdown();
+        }
+
+        // Start countdown before game begins
+        function startCountdown() {
+            let count = 3;
+            countdown.textContent = count;
+            countdown.style.display = 'block';
+
+            const countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdown.textContent = count;
+                } else if (count === 0) {
+                    countdown.textContent = 'Go!';
+                } else {
+                    clearInterval(countdownInterval);
+                    countdown.style.display = 'none';
+                    startGameplay();
+                }
+            }, 1000);
+        }
+
+        // Start actual gameplay
+        function startGameplay() {
+            gameInProgress = true;
+            score = 0;
+            currentLetterIndex = 0;
+            completedLetters = [];
+            updateScore();
+
+            // Reset progress bar
+            progressBar.style.width = '0%';
+
+            // Show first letter
+            showLetter(gameLetters[currentLetterIndex]);
+
+            // Start hand recognition simulation (in real app, this would be handled by ML model)
+            startHandRecognition();
+        }
+
+        // Show letter to be signed
+        function showLetter(letter) {
+            targetLetter.textContent = letter;
+            handModel.innerHTML = handModels[letter] || '';
+            updateRemainingLetters();
+        }
+
+        // Update the remaining letters display
+        function updateRemainingLetters() {
+            remainingLetters.innerHTML = '';
+
+            gameLetters.forEach((letter, index) => {
+                const letterItem = document.createElement('div');
+                letterItem.className = 'letter-item';
+                letterItem.textContent = letter;
+
+                if (completedLetters.includes(letter)) {
+                    letterItem.classList.add('completed');
+                }
+
+                if (index === currentLetterIndex && !completedLetters.includes(letter)) {
+                    letterItem.classList.add('current');
+                }
+
+                remainingLetters.appendChild(letterItem);
+            });
+        }
+
+        // Simulate hand recognition (in real app, this would use the hand recognition model)
+        function startHandRecognition() {
+            if (!gameInProgress) return;
+
+            const recognitionInterval = setInterval(() => {
+                if (!gameInProgress) {
+                    clearInterval(recognitionInterval);
+                    return;
+                }
+
+                // Simulate random recognition with bias toward correct letter
+                const random = Math.random();
+                if (random > 0.7) {  // 30% chance of success
+                    letterRecognized(gameLetters[currentLetterIndex]);
+                }
+            }, 1000);  // Check every second
+        }
+
+        // Handle recognized letter
+        function letterRecognized(letter) {
+            if (!gameInProgress || completedLetters.includes(letter)) return;
+
+            if (letter === gameLetters[currentLetterIndex]) {
+                // Correct letter
+                score += 10;
+                updateScore();
+                showFeedback(true);
+
+                completedLetters.push(letter);
+
+                // Update progress
+                const progress = (completedLetters.length / gameLetters.length) * 100;
+                progressBar.style.width = progress + '%';
+
+                // Move to next letter
+                currentLetterIndex = (currentLetterIndex + 1) % gameLetters.length;
+
+                // Check if all letters are completed
+                if (completedLetters.length >= gameLetters.length) {
+                    gameComplete();
+                    return;
+                }
+
+                // Show next letter
+                setTimeout(() => {
+                    showLetter(gameLetters[currentLetterIndex]);
+                }, 500);
+            } else {
+                // Incorrect letter
+                showFeedback(false);
+            }
+        }
+
+        // Show feedback animation
+        function showFeedback(isCorrect) {
+            feedback.textContent = isCorrect ? 'Correct!' : 'Try Again';
+            feedback.className = isCorrect ? 'feedback correct' : 'feedback incorrect';
+            feedback.style.opacity = '1';
+
+            setTimeout(() => {
+                feedback.style.opacity = '0';
+            }, 1500);
+        }
+
+        // Update score display
+        function updateScore() {
+            scoreElement.textContent = 'Score: ' + score;
+        }
+
+        // Skip current letter
+        function skipLetter() {
+            if (!gameInProgress) return;
+
+            // Move to next letter
+            currentLetterIndex = (currentLetterIndex + 1) % gameLetters.length;
+            showLetter(gameLetters[currentLetterIndex]);
+        }
+
+        // Restart game
+        function restartGame() {
+            gameInProgress = false;
+            setTimeout(() => {
+                startGameplay();
+            }, 500);
+        }
+
+        // Game complete
+        function gameComplete() {
+            gameInProgress = false;
+
+            // Show results
+            resultText.textContent = `You scored ${score} points! Great job learning the ASL fingerspelling alphabet.`;
+            resultOverlay.classList.add('active');
+        }
+
+        // Go to next level
+        function goToNextLevel() {
+            resultOverlay.classList.remove('active');
+            // Would navigate to next level in a real app
+            alert("This is a demo. In a full app, you would proceed to the next level!");
+            restartGame();
+        }
+
+        // Hide results and restart
+        function hideResultsAndRestart() {
+            resultOverlay.classList.remove('active');
+            restartGame();
+        }
+
+        // Stop camera
+        function stopCamera() {
+            if (stream) {
+                const tracks = stream.getTracks();
+                tracks.forEach(function(track) {
+                    track.stop();
+                });
+            }
+        }
+
+        // Run initialization
+        initialize();
+    </script>
+</body>
+</html>
